@@ -2,7 +2,9 @@ name: iopmp
 version: 0.1.0
 spec: '0.3'
 kind: ip
-lang: bsv
+lang:
+- bsv
+- bh
 identity:
   slug: iopmp-xirang-bsv
   display_name: RISC-V IOPMP Memory Protection Unit

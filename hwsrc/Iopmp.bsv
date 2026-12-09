@@ -4,6 +4,7 @@ import Vector::*;
 import ConfigReg::*;
 import RegIf::*;
 import IopmpRegs::*;
+import PmpMatch::*;
 
 typedef struct {
   Bool lockable;
@@ -27,18 +28,6 @@ module mkIopmp#(IopmpCfg cfg)(IopmpIfc#(aw, dw, entries))
   Reg#(Bool)     errValR  <- mkConfigReg(False);
   Reg#(Bit#(32)) errInfR  <- mkConfigReg(0);
   Reg#(Bit#(32)) errAddrR <- mkConfigReg(0);
-
-  function Bool pmpMatch(Bit#(32) a, Bit#(32) prevA, Bit#(32) curA, Bit#(2) mode);
-    case (mode)
-      2'd1: return (prevA <= a) && (a < curA); // TOR
-      2'd2: return (a[31:2] == curA[31:2]);   // NA4
-      2'd3: begin                              // NAPOT
-        Bit#(32) mask = curA ^ (curA + 1);
-        return (a & ~mask) == (curA & ~mask);
-      end
-      default: return False;
-    endcase
-  endfunction
 
   (* no_implicit_conditions, fire_when_enabled *)
   rule drive_regs;
@@ -81,7 +70,7 @@ module mkIopmp#(IopmpCfg cfg)(IopmpIfc#(aw, dw, entries))
             Bit#(8) c = entCfg[i];
             if (!matched && pmpMatch(pa, prevA, entAddr[i], c[4:3])) begin
               matched = True;
-              permOk  = (attr == 2'd0) ? (c[0] == 1'b1) : ((attr == 2'd1) ? (c[1] == 1'b1) : (c[2] == 1'b1));
+              permOk  = pmpPermOk(c, attr);
             end
           end
           Bool allow = rridOk && matched && permOk;
